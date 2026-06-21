@@ -1,0 +1,32 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Roku Cloud",
+        "description": "Paste the full Cookie header from a logged-in my.roku.com request (DevTools → Network → the /account/api/v1/user/devices call → Request Headers → cookie).",
+        "data": { "cookie_header": "Cookie header" }
+      },
+      "reauth_confirm": {
+        "title": "Re-authenticate Roku Cloud",
+        "description": "Your Roku session expired. Paste a fresh Cookie header.",
+        "data": { "cookie_header": "Cookie header" }
+      }
+    },
+    "error": {
+      "invalid_auth": "Session cookie rejected — re-copy a fresh Cookie header.",
+      "cannot_connect": "Could not reach my.roku.com — try again."
+    },
+    "abort": {
+      "already_configured": "Roku Cloud is already configured.",
+      "reauth_successful": "Re-authentication succeeded."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Roku Cloud options",
+        "data": { "scan_interval": "Poll interval (minutes)" }
+      }
+    }
+  }
+}
