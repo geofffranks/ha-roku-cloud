@@ -3,3 +3,7 @@ __pycache__/
 *.pyc
 .pytest_cache/
 .coverage
+.tickets
+docs/superpowers
+.claude/settings.json
+.claude/settings.local.json
