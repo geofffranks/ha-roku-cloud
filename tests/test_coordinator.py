@@ -35,6 +35,7 @@ async def test_update_transforms_devices(hass):
     assert data["ESN2"]["guest_mode"] is False
     assert data["ESN1"]["location"] == "Lake House"
     assert data["ESN1"]["model"] == "TCL"
+    assert data["ESN1"]["id"] == "i1"
 
 
 async def test_absent_guest_mode_field_is_none(hass):
@@ -62,3 +63,9 @@ async def test_api_error_raises_update_failed(hass):
     coord = _make(hass, client)
     with pytest.raises(UpdateFailed):
         await coord._async_update_data()
+
+
+async def test_coordinator_exposes_client(hass):
+    client = AsyncMock()
+    coord = _make(hass, client)
+    assert coord.client is client

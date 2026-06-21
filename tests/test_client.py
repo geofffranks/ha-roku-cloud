@@ -110,3 +110,59 @@ async def test_get_devices_missing_key_is_api_error():
         with pytest.raises(RokuCloudApiError):
             await client.async_get_devices()
     await session.close()
+
+
+from custom_components.roku_cloud.const import GUEST_MODE_URL
+
+
+def _client_with_pin(pin):
+    import aiohttp
+    session = aiohttp.ClientSession()
+    return session, RokuCloudClient(session, "ks.session=xyz", pin)
+
+
+async def test_set_guest_mode_on_builds_put():
+    session, client = _client_with_pin("1234")
+    with aioresponses() as m:
+        m.put(f"{GUEST_MODE_URL}/DEV1", status=200)
+        await client.async_set_guest_mode("DEV1", True)
+        req = m.requests[("PUT", __import__("yarl").URL(f"{GUEST_MODE_URL}/DEV1"))][0]
+        assert req.kwargs["cookies"] == {"ks.session": "xyz"}
+        assert req.kwargs["json"] == {"pinCode": "1234", "guestMode": "ON"}
+        assert req.kwargs["allow_redirects"] is False
+    await session.close()
+
+
+async def test_set_guest_mode_off_sends_off():
+    session, client = _client_with_pin("1234")
+    with aioresponses() as m:
+        m.put(f"{GUEST_MODE_URL}/DEV1", status=204)
+        await client.async_set_guest_mode("DEV1", False)
+        req = m.requests[("PUT", __import__("yarl").URL(f"{GUEST_MODE_URL}/DEV1"))][0]
+        assert req.kwargs["json"]["guestMode"] == "OFF"
+    await session.close()
+
+
+async def test_set_guest_mode_no_pin_is_api_error():
+    session, client = _client_with_pin(None)
+    with pytest.raises(RokuCloudApiError):
+        await client.async_set_guest_mode("DEV1", True)
+    await session.close()
+
+
+async def test_set_guest_mode_403_is_auth_error():
+    session, client = _client_with_pin("1234")
+    with aioresponses() as m:
+        m.put(f"{GUEST_MODE_URL}/DEV1", status=403)
+        with pytest.raises(RokuCloudAuthError):
+            await client.async_set_guest_mode("DEV1", True)
+    await session.close()
+
+
+async def test_set_guest_mode_400_is_api_error():
+    session, client = _client_with_pin("9999")
+    with aioresponses() as m:
+        m.put(f"{GUEST_MODE_URL}/DEV1", status=400)
+        with pytest.raises(RokuCloudApiError):
+            await client.async_set_guest_mode("DEV1", True)
+    await session.close()

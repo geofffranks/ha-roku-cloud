@@ -15,6 +15,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from .client import RokuCloudApiError, RokuCloudAuthError, RokuCloudClient
 from .const import (
     CONF_COOKIE_HEADER,
+    CONF_PIN_CODE,
     CONF_SCAN_INTERVAL,
     DEFAULT_SCAN_INTERVAL_MIN,
     DOMAIN,
@@ -22,6 +23,18 @@ from .const import (
 )
 
 _COOKIE_SCHEMA = vol.Schema({vol.Required(CONF_COOKIE_HEADER): str})
+_USER_SCHEMA = vol.Schema(
+    {
+        vol.Required(CONF_COOKIE_HEADER): str,
+        vol.Required(CONF_PIN_CODE): str,
+    }
+)
+_PIN_SCHEMA = vol.Schema({vol.Required(CONF_PIN_CODE): str})
+
+
+def _is_four_digits(value: str) -> bool:
+    # isascii() rejects non-ASCII decimal digits (e.g. Arabic-Indic) the API won't accept.
+    return isinstance(value, str) and value.isascii() and value.isdigit() and len(value) == 4
 
 
 async def _validate(hass: HomeAssistant, cookie_header: str) -> None:
@@ -41,19 +54,22 @@ class RokuCloudConfigFlow(ConfigFlow, domain=DOMAIN):
     ) -> ConfigFlowResult:
         errors: dict[str, str] = {}
         if user_input is not None:
-            # Single-account: abort before the network round-trip if already set up.
-            await self.async_set_unique_id(DOMAIN)
-            self._abort_if_unique_id_configured()
-            try:
-                await _validate(self.hass, user_input[CONF_COOKIE_HEADER])
-            except RokuCloudAuthError:
-                errors["base"] = "invalid_auth"
-            except RokuCloudApiError:
-                errors["base"] = "cannot_connect"
+            if not _is_four_digits(user_input[CONF_PIN_CODE]):
+                errors["base"] = "invalid_pin"
             else:
-                return self.async_create_entry(title="Roku Cloud", data=user_input)
+                # Single-account: abort before the network round-trip if set up.
+                await self.async_set_unique_id(DOMAIN)
+                self._abort_if_unique_id_configured()
+                try:
+                    await _validate(self.hass, user_input[CONF_COOKIE_HEADER])
+                except RokuCloudAuthError:
+                    errors["base"] = "invalid_auth"
+                except RokuCloudApiError:
+                    errors["base"] = "cannot_connect"
+                else:
+                    return self.async_create_entry(title="Roku Cloud", data=user_input)
         return self.async_show_form(
-            step_id="user", data_schema=_COOKIE_SCHEMA, errors=errors
+            step_id="user", data_schema=_USER_SCHEMA, errors=errors
         )
 
     async def async_step_reauth(
@@ -80,6 +96,22 @@ class RokuCloudConfigFlow(ConfigFlow, domain=DOMAIN):
                 )
         return self.async_show_form(
             step_id="reauth_confirm", data_schema=_COOKIE_SCHEMA, errors=errors
+        )
+
+    async def async_step_reconfigure(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            if not _is_four_digits(user_input[CONF_PIN_CODE]):
+                errors["base"] = "invalid_pin"
+            else:
+                entry = self._get_reconfigure_entry()
+                return self.async_update_reload_and_abort(
+                    entry, data={**entry.data, **user_input}
+                )
+        return self.async_show_form(
+            step_id="reconfigure", data_schema=_PIN_SCHEMA, errors=errors
         )
 
     @staticmethod

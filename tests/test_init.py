@@ -24,7 +24,7 @@ async def test_setup_and_unload(hass, enable_custom_integrations):
         assert await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
     assert entry.state is ConfigEntryState.LOADED
-    assert hass.states.get("binary_sensor.lake_tv_guest_mode") is not None
+    assert hass.states.get("switch.lake_tv_guest_mode") is not None
 
     assert await hass.config_entries.async_unload(entry.entry_id)
     await hass.async_block_till_done()
