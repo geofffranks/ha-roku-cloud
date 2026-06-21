@@ -3,22 +3,29 @@
     "step": {
       "user": {
         "title": "Roku Cloud",
-        "description": "Paste the full Cookie header from a logged-in my.roku.com request (DevTools → Network → the /account/api/v1/user/devices call → Request Headers → cookie).",
-        "data": { "cookie_header": "Cookie header" }
+        "description": "Paste the full Cookie header from a logged-in my.roku.com request, and your 4-digit Roku guest-mode PIN.",
+        "data": { "cookie_header": "Cookie header", "pin_code": "Guest-mode PIN (4 digits)" }
       },
       "reauth_confirm": {
         "title": "Re-authenticate Roku Cloud",
         "description": "Your Roku session expired. Paste a fresh Cookie header.",
         "data": { "cookie_header": "Cookie header" }
+      },
+      "reconfigure": {
+        "title": "Set Roku guest-mode PIN",
+        "description": "Enter your 4-digit Roku guest-mode PIN (used to turn guest mode on/off).",
+        "data": { "pin_code": "Guest-mode PIN (4 digits)" }
       }
     },
     "error": {
       "invalid_auth": "Session cookie rejected — re-copy a fresh Cookie header.",
-      "cannot_connect": "Could not reach my.roku.com — try again."
+      "cannot_connect": "Could not reach my.roku.com — try again.",
+      "invalid_pin": "PIN must be exactly 4 digits."
     },
     "abort": {
       "already_configured": "Roku Cloud is already configured.",
-      "reauth_successful": "Re-authentication succeeded."
+      "reauth_successful": "Re-authentication succeeded.",
+      "reconfigure_successful": "PIN updated."
     }
   },
   "options": {

@@ -18,6 +18,8 @@ _LOGGER = logging.getLogger(__name__)
 class RokuCloudCoordinator(DataUpdateCoordinator[dict[str, dict]]):
     """Polls the account API and exposes per-esn guest-mode state."""
 
+    client: RokuCloudClient
+
     def __init__(
         self,
         hass: HomeAssistant,
@@ -32,11 +34,11 @@ class RokuCloudCoordinator(DataUpdateCoordinator[dict[str, dict]]):
             config_entry=entry,
             update_interval=timedelta(minutes=scan_interval_min),
         )
-        self._client = client
+        self.client = client
 
     async def _async_update_data(self) -> dict[str, dict]:
         try:
-            devices = await self._client.async_get_devices()
+            devices = await self.client.async_get_devices()
         except RokuCloudAuthError as err:
             # ConfigEntryAuthFailed triggers HA's reauth flow (re-paste cookie).
             raise ConfigEntryAuthFailed(str(err)) from err
@@ -45,6 +47,7 @@ class RokuCloudCoordinator(DataUpdateCoordinator[dict[str, dict]]):
 
         return {
             device["esn"]: {
+                "id": device.get("id"),
                 "name": device.get("name"),
                 "location": device.get("location"),
                 "model": device.get("modelName"),

@@ -7,10 +7,10 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .client import RokuCloudClient
-from .const import CONF_COOKIE_HEADER, CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL_MIN
+from .const import CONF_COOKIE_HEADER, CONF_PIN_CODE, CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL_MIN
 from .coordinator import RokuCloudCoordinator
 
-PLATFORMS: list[Platform] = [Platform.BINARY_SENSOR]
+PLATFORMS: list[Platform] = [Platform.SWITCH]
 
 type RokuCloudConfigEntry = ConfigEntry[RokuCloudCoordinator]
 
@@ -19,7 +19,11 @@ async def async_setup_entry(
     hass: HomeAssistant, entry: RokuCloudConfigEntry
 ) -> bool:
     session = async_get_clientsession(hass)
-    client = RokuCloudClient(session, entry.data[CONF_COOKIE_HEADER])
+    client = RokuCloudClient(
+        session,
+        entry.data[CONF_COOKIE_HEADER],
+        entry.data.get(CONF_PIN_CODE),
+    )
     scan = entry.options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL_MIN)
     coordinator = RokuCloudCoordinator(hass, entry, client, scan)
     await coordinator.async_config_entry_first_refresh()
